@@ -1,7 +1,8 @@
 {
   "permissions": {
     "allow": [
-      "WebFetch(domain:docs.tavily.com)"
+      "WebFetch(domain:docs.tavily.com)",
+      "WebFetch(domain:registry.npmjs.org)"
     ]
   }
 }

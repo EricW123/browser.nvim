@@ -1,22 +1,5 @@
 local M = {}
 
----@class BrowserConfig
----@field search BrowserSearchConfig
----@field fetch BrowserFetchConfig
----@field picker string
----@field keymaps BrowserKeymaps
-
----@class BrowserSearchConfig
----@field engine string  firecrawl|serper|tavily|exa|brave
----@field api_key string
----@field limit number
-
----@class BrowserFetchConfig
----@field engine string  jina|firecrawl
----@field api_key string
-
----@class BrowserKeymaps
----@field search string
 
 local defaults = {
   search = {

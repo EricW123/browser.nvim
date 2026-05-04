@@ -1,11 +1,6 @@
 local http = require("browser.http")
 local M = {}
 
----@class BrowserSearchResult
----@field title string
----@field url string
----@field description string
----@field content string
 
 ---@param query string
 ---@param config table
@@ -73,14 +68,28 @@ end
 ---@param config table
 ---@param callback fun(results: BrowserSearchResult[]|nil, err: string|nil)
 local function tavily_search(query, config, callback)
+  local body = {
+    api_key = config.api_key or "",
+    query = query,
+    max_results = config.limit or 10,
+    include_raw_content = "markdown",
+  }
+
+  if config.search_depth then body.search_depth = config.search_depth end
+  if config.topic then body.topic = config.topic end
+  if config.time_range then body.time_range = config.time_range end
+  if config.start_date then body.start_date = config.start_date end
+  if config.end_date then body.end_date = config.end_date end
+  if config.include_answer ~= nil then body.include_answer = config.include_answer end
+  if config.include_domains and #config.include_domains > 0 then body.include_domains = config.include_domains end
+  if config.exclude_domains and #config.exclude_domains > 0 then body.exclude_domains = config.exclude_domains end
+  if config.country then body.country = config.country end
+  if config.chunks_per_source then body.chunks_per_source = config.chunks_per_source end
+  if config.auto_parameters ~= nil then body.auto_parameters = config.auto_parameters end
+
   http.post("https://api.tavily.com/search", {
     headers = {},
-    body = vim.json.encode({
-      api_key = config.api_key or "",
-      query = query,
-      max_results = config.limit or 10,
-      include_raw_content = "markdown",
-    }),
+    body = vim.json.encode(body),
   }, function(data, err)
     if err then
       callback(nil, err)
