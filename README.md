@@ -1,47 +1,122 @@
-# A Neovim Plugin Template
+# browser.nvim
 
-![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/ellisonleao/nvim-plugin-template/lint-test.yml?branch=main&style=for-the-badge)
-![Lua](https://img.shields.io/badge/Made%20with%20Lua-blueviolet.svg?style=for-the-badge&logo=lua)
+Browse the web inside Neovim. Search the web and read pages as Markdown — without leaving your editor.
 
-A template repository for Neovim plugins.
+## How it works
 
-## Using it
+1. `:BrowserSearch <query>` sends your query to a search API
+2. Results appear in a picker (Snacks / Telescope / `vim.ui.select`) with a Markdown preview
+3. Selecting a result fetches the full page via a scraping API and opens it in a Markdown buffer
+4. Follow links in the buffer with `<CR>` (split) or `gf` (vsplit)
 
-Via `gh`:
+All HTTP is done async via `curl` — Neovim never blocks.
 
+## Requirements
+
+- Neovim ≥ 0.10
+- `curl` on `$PATH`
+- At least one search API key and one fetch API key (see [Engines](#engines))
+
+## Installation
+
+### lazy.nvim
+
+```lua
+{
+  "professionalgriefer/browser.nvim",
+  keys = {
+    { "<leader>is", desc = "Browser: search the web" },
+  },
+  ---@type BrowserConfig
+  opts = {
+    search = {
+      engine = "tavily",
+      api_key = "tvly-...",
+    },
+    fetch = {
+      engine = "firecrawl",
+      api_key = "",
+    },
+  },
+}
 ```
-$ gh repo create my-plugin -p ellisonleao/nvim-plugin-template
+
+Add `---@type BrowserConfig` above `opts` for autocomplete (requires [lazydev.nvim](https://github.com/folke/lazydev.nvim)).
+
+## Configuration
+
+```lua
+require("browser").setup({
+  search = {
+    engine  = "firecrawl",  -- see Search Engines below
+    api_key = "",
+    limit   = 10,           -- max results
+  },
+  fetch = {
+    engine  = "jina",       -- see Fetch Engines below
+    api_key = "",
+  },
+  picker = "auto",          -- "auto" | "snacks" | "telescope"
+  keymaps = {
+    search = "<leader>is",
+  },
+})
 ```
 
-Via github web page:
+## Engines
 
-Click on `Use this template`
+### Search engines
 
-![](https://docs.github.com/assets/cb-36544/images/help/repository/use-this-template-button.png)
+| Engine      | Key required | Notes                          |
+| ----------- | ------------ | ------------------------------ |
+| `tavily`    | Yes          | Has Config options (see below) |
+| `firecrawl` | Yes          | Also usable as a fetch engine  |
+| `serper`    | Yes          | Google results via Serper      |
+| `exa`       | Yes          | Neural search                  |
+| `brave`     | Yes          | Brave Search API               |
 
-## Features and structure
+### Fetch engines
 
-- 100% Lua
-- Github actions for:
-  - running tests using [plenary.nvim](https://github.com/nvim-lua/plenary.nvim) and [busted](https://olivinelabs.com/busted/)
-  - check for formatting errors (Stylua)
-  - vimdocs autogeneration from README.md file
-  - luarocks release (LUAROCKS_API_KEY secret configuration required)
+| Engine      | Key required | Notes                             |
+| ----------- | ------------ | --------------------------------- |
+| `jina`      | No           | Free tier available; best default |
+| `firecrawl` | Yes          | Same key as search                |
 
-### Plugin structure
+### Tavily-specific options
 
+```lua
+search = {
+  engine = "tavily",
+  api_key = "tvly-...",
+  search_depth    = "basic",    -- "basic" | "advanced" | "fast" | "ultra-fast"
+  topic           = "general",  -- "general" | "news"
+  time_range      = nil,        -- "day" | "week" | "month" | "year"
+  start_date      = nil,        -- "YYYY-MM-DD"
+  end_date        = nil,        -- "YYYY-MM-DD"
+  include_answer  = false,      -- true | false | "basic" | "advanced"
+  include_domains = {},         -- e.g. { "github.com", "neovim.io" }
+  exclude_domains = {},
+  country         = nil,        -- e.g. "us"
+  chunks_per_source = 3,        -- 1-3, advanced depth only
+  auto_parameters = false,
+}
 ```
-.
-├── lua
-│   ├── plugin_name
-│   │   └── module.lua
-│   └── plugin_name.lua
-├── Makefile
-├── plugin
-│   └── plugin_name.lua
-├── README.md
-├── tests
-│   ├── minimal_init.lua
-│   └── plugin_name
-│       └── plugin_name_spec.lua
-```
+
+## Commands and keymaps
+
+| Command / keymap         | Action                          |
+| ------------------------ | ------------------------------- |
+| `:BrowserSearch <query>` | Search and open picker          |
+| `:BrowserOpen <url>`     | Open a URL directly in a buffer |
+| `<leader>is`             | Prompt for a search query       |
+
+**In browser buffers:**
+
+| Key    | Action                                      |
+| ------ | ------------------------------------------- |
+| `<CR>` | Follow link under cursor (horizontal split) |
+| `gf`   | Follow link under cursor (vertical split)   |
+
+## License
+
+MIT
