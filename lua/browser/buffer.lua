@@ -54,6 +54,9 @@ function M.open(page, fetch_config, split_cmd)
   vim.api.nvim_buf_set_name(bufnr, make_buf_name(page.title))
 
   local content = (page.content or ""):gsub("\\n", "\n"):gsub("\r\n", "\n"):gsub("\r", "\n")
+  content = content:gsub("([^\n])%s*(##+ )", "%1\n%2")
+  content = content:gsub("([%.%?%!])%s+(# %u)", "%1\n%2")
+  content = content:gsub("([%.%)])%s+%* ", "%1\n* ")
   local lines = vim.split(content, "\n", { plain = true })
   vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, lines)
 

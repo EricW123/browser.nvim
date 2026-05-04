@@ -1,5 +1,6 @@
 local browser = require("browser")
 
+
 vim.api.nvim_create_user_command("BrowserSearch", function(opts)
   browser.search(opts.args)
 end, {

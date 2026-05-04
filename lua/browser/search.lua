@@ -79,6 +79,7 @@ local function tavily_search(query, config, callback)
       api_key = config.api_key or "",
       query = query,
       max_results = config.limit or 10,
+      include_raw_content = "markdown",
     }),
   }, function(data, err)
     if err then
@@ -87,11 +88,13 @@ local function tavily_search(query, config, callback)
     end
     local results = {}
     for _, item in ipairs(data.results or {}) do
+      -- raw_content is full structured markdown; content is a flat NLP summary
+      local body = item.raw_content or item.content or ""
       table.insert(results, {
         title = item.title or item.url,
         url = item.url,
         description = item.content or "",
-        content = item.content or "",
+        content = body,
       })
     end
     callback(results, nil)

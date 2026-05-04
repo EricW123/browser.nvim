@@ -4,6 +4,12 @@ local M = {}
 ---@return string[]
 local function split_lines(text)
   text = (text or ""):gsub("\\n", "\n"):gsub("\r\n", "\n"):gsub("\r", "\n")
+  -- ## and deeper headings: inject wherever they appear inline
+  text = text:gsub("([^\n])%s*(##+ )", "%1\n%2")
+  -- # level-1 headings: only after a sentence ending (avoids URLs, code, etc.)
+  text = text:gsub("([%.%?%!])%s+(# %u)", "%1\n%2")
+  -- * list items: only after ) or . (avoids *italic* false positives)
+  text = text:gsub("([%.%)])%s+%* ", "%1\n* ")
   return vim.split(text, "\n", { plain = true })
 end
 
@@ -15,6 +21,7 @@ local function try_snacks(items, opts)
   if not ok or not snacks.picker then
     return false
   end
+
 
   local picker_items = {}
   for _, item in ipairs(items) do
@@ -33,11 +40,12 @@ local function try_snacks(items, opts)
       }
     end,
     preview = function(ctx)
-      local content = ctx.item.content or ctx.item.description or ""
-      ctx.preview:reset()
-      ctx.preview:set_lines(split_lines(content))
-      ctx.preview:highlight({ ft = "markdown" })
-      -- enable wrap on the preview window
+      local content = ctx.item.description or ctx.item.content or ""
+      local lines = split_lines(content)
+      vim.bo[ctx.buf].modifiable = true
+      vim.api.nvim_buf_set_lines(ctx.buf, 0, -1, false, lines)
+      vim.bo[ctx.buf].modifiable = false
+      vim.bo[ctx.buf].filetype = "markdown"
       for _, win in ipairs(vim.fn.win_findbuf(ctx.buf)) do
         vim.wo[win].wrap = true
       end
@@ -85,7 +93,7 @@ local function try_telescope(items, opts)
       previewer = previewers.new_buffer_previewer({
         title = "Preview",
         define_preview = function(self, entry)
-          local content = entry.value.content or entry.value.description or ""
+          local content = entry.value.description or entry.value.content or ""
           vim.api.nvim_buf_set_lines(self.state.bufnr, 0, -1, false, split_lines(content))
           vim.bo[self.state.bufnr].filetype = "markdown"
           if self.state.winid and vim.api.nvim_win_is_valid(self.state.winid) then
