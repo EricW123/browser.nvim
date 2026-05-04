@@ -12,17 +12,46 @@ stylua --check lua # Check formatting without modifying files
 
 To run a single test file:
 ```bash
-nvim --headless --noplugin -u tests/minimal_init.lua -c "PlenaryBustedFile tests/plugin_name/plugin_name_spec.lua"
+nvim --headless --noplugin -u tests/minimal_init.lua -c "PlenaryBustedFile tests/browser/browser_spec.lua"
 ```
 
 ## Architecture
 
-This is a Neovim plugin following the standard three-layer structure:
+browser.nvim is a Neovim plugin that browses the web inside Neovim by converting pages to Markdown via search/scrape APIs.
 
-- **`lua/<plugin>.lua`** — Public API and configuration. Exposes `setup()` (merges user config with defaults) and the plugin's top-level functions. This is the entry point for `require("plugin_name")`.
-- **`lua/<plugin>/`** — Business logic modules, one file per concern. Imported by the main module.
-- **`plugin/<plugin>.lua`** — Neovim integration layer. Runs at startup to register user commands, keymaps, and autocommands. Calls into `lua/` but contains no logic itself.
-- **`tests/`** — Mirrors the `lua/` directory structure. Uses Plenary's Busted runner. `tests/minimal_init.lua` bootstraps the test environment by cloning Plenary to `/tmp/plenary.nvim`.
+### Layer structure
+
+- **`plugin/browser.lua`** — Neovim entry point. Registers `:BrowserSearch`, `:BrowserOpen`, `:Browser`, and `<leader>is`. Contains no business logic.
+- **`lua/browser.lua`** — Public API: `setup(opts)`, `search(query)`, `open(url)`. Owns the merged config and orchestrates the search → pick → fetch → buffer flow.
+- **`lua/browser/search.lua`** — Search engine adapters (firecrawl, serper, tavily, exa, brave). All return `{ title, url, description, content }[]` via callback.
+- **`lua/browser/fetch.lua`** — URL-to-Markdown scrapers (jina, firecrawl). Returns `{ title, url, content }` via callback.
+- **`lua/browser/picker.lua`** — Picker UI abstraction. Auto-detects Snacks → Telescope → `vim.ui.select`. Shows title/URL in list and Markdown content in preview pane.
+- **`lua/browser/buffer.lua`** — Creates `nofile` Markdown buffers from pages. Sets up `<CR>` (split) and `gf` (vsplit) keymaps for following links.
+- **`lua/browser/http.lua`** — Async HTTP via `vim.system` + `curl`. All calls are non-blocking with a `callback(data, err)` pattern.
+
+### Data flow
+
+```
+:BrowserSearch <query>
+  → search.search() → HTTP → normalize to []BrowserSearchResult
+  → picker.open() → user selects
+  → fetch.fetch() → HTTP → BrowserPage
+  → buffer.open() → nofile markdown buffer with link-following keymaps
+```
+
+### Config
+
+```lua
+require("browser").setup({
+  search = { engine = "firecrawl", api_key = "...", limit = 10 },
+  fetch  = { engine = "jina",      api_key = "..." },
+  picker = "auto",  -- "auto" | "snacks" | "telescope"
+  keymaps = { search = "<leader>is" },
+})
+```
+
+Search engines: `firecrawl`, `serper`, `tavily`, `exa`, `brave`  
+Fetch engines: `jina`, `firecrawl`
 
 ## CI/CD
 
